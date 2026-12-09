@@ -118,9 +118,11 @@
         <label for="nuevoNombre">Nombre de la comida o producto:</label>
         <input type="text" id="nuevoNombre" placeholder="Ej. Chilaquiles verdes">
 
-        <label for="nuevoLugar">Lugar o tienda:</label>
-        <input type="text" id="nuevoLugar" list="listaLugares" placeholder="Elige o escribe una tienda...">
-        <datalist id="listaLugares"></datalist>
+        <label for="selectNuevoLugar">Lugar o tienda:</label>
+        <select id="selectNuevoLugar" onchange="verificarOtroLugar()">
+            <option value="__nuevo__">+ Agregar lugar nuevo...</option>
+        </select>
+        <input type="text" id="nuevoLugarTexto" placeholder="Escribe el nombre de la nueva tienda..." style="margin-top: 8px;">
 
         <label for="nuevoPrecio">Precio ($):</label>
         <input type="number" id="nuevoPrecio" placeholder="Ej. 35">
@@ -147,11 +149,11 @@
         filtrarComidas();
     }
 
-    // 2. Llenar automáticamente el filtro Y el datalist con los lugares registrados
+    // 2. Llenar tanto el filtro como el menú del formulario móvil/escritorio
     function actualizarSelectorLugares() {
-        const selectLugar = document.getElementById('filtroLugar');
-        const datalistLugares = document.getElementById('listaLugares');
-        const lugarActual = selectLugar.value;
+        const selectFiltro = document.getElementById('filtroLugar');
+        const selectFormulario = document.getElementById('selectNuevoLugar');
+        const lugarActualFiltro = selectFiltro.value;
 
         const lugaresUnicos = [...new Set(
             menuGlobal
@@ -159,21 +161,43 @@
                 .filter(Boolean)
         )];
 
-        selectLugar.innerHTML = '<option value="todos">Todos los lugares</option>';
-        datalistLugares.innerHTML = '';
+        // Llena el filtro principal ("¿Dónde vas a comprar?")
+        selectFiltro.innerHTML = '<option value="todos">Todos los lugares</option>';
+        // Llena el menú desplegable del formulario ("Lugar o tienda")
+        selectFormulario.innerHTML = '';
 
         lugaresUnicos.forEach(lugar => {
             const optionFiltro = document.createElement('option');
             optionFiltro.value = lugar;
             optionFiltro.textContent = lugar;
-            selectLugar.appendChild(optionFiltro);
+            selectFiltro.appendChild(optionFiltro);
 
-            const optionSugerencia = document.createElement('option');
-            optionSugerencia.value = lugar;
-            datalistLugares.appendChild(optionSugerencia);
+            const optionForm = document.createElement('option');
+            optionForm.value = lugar;
+            optionForm.textContent = lugar;
+            selectFormulario.appendChild(optionForm);
         });
 
-        selectLugar.value = lugaresUnicos.includes(lugarActual) ? lugarActual : 'todos';
+        // Agrega al final la opción para escribir un lugar nuevo
+        const optionNuevo = document.createElement('option');
+        optionNuevo.value = '__nuevo__';
+        optionNuevo.textContent = '+ Agregar lugar nuevo...';
+        selectFormulario.appendChild(optionNuevo);
+
+        selectFiltro.value = lugaresUnicos.includes(lugarActualFiltro) ? lugarActualFiltro : 'todos';
+        verificarOtroLugar();
+    }
+
+    // Muestra u oculta el cuadro de texto según lo que elija el usuario
+    function verificarOtroLugar() {
+        const selectFormulario = document.getElementById('selectNuevoLugar');
+        const inputTexto = document.getElementById('nuevoLugarTexto');
+        if (selectFormulario.value === '__nuevo__') {
+            inputTexto.style.display = 'block';
+        } else {
+            inputTexto.style.display = 'none';
+            inputTexto.value = '';
+        }
     }
 
     // 3. Filtrar por dinero, lugar y categoría
@@ -221,7 +245,10 @@
     // 4. Enviar nueva comida a Spring Boot -> Supabase
     async function guardarComida() {
         const nombre = document.getElementById('nuevoNombre').value.trim();
-        const lugar = document.getElementById('nuevoLugar').value.trim();
+        const selectLugar = document.getElementById('selectNuevoLugar').value;
+        const lugar = selectLugar === '__nuevo__'
+            ? document.getElementById('nuevoLugarTexto').value.trim()
+            : selectLugar;
         const precio = parseFloat(document.getElementById('nuevoPrecio').value);
         const categoria = document.getElementById('nuevaCategoria').value;
 
@@ -237,7 +264,7 @@
         });
 
         document.getElementById('nuevoNombre').value = '';
-        document.getElementById('nuevoLugar').value = '';
+        document.getElementById('nuevoLugarTexto').value = '';
         document.getElementById('nuevoPrecio').value = '';
         cargarComidas();
     }
