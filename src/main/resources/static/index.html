@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modo Foráneo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fff5eb;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .contenedor {
+            background: white;
+            max-width: 500px;
+            width: 100%;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(255, 119, 0, 0.15);
+            border-top: 6px solid #ff6b00;
+        }
+        h1 {
+            color: #ff6b00;
+            text-align: center;
+            margin-top: 0;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 12px;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #ff6b00;
+            color: white;
+            border: none;
+            font-weight: bold;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #e05e00;
+        }
+        .tarjeta-comida {
+            background: #fff9f2;
+            border-left: 4px solid #ff6b00;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .lugar-badge {
+            background: #ffe0c2;
+            color: #b34700;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        details {
+            margin-top: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        summary {
+            font-weight: bold;
+            color: #ff6b00;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <h1>🌮 Modo Foráneo</h1>
+
+    <label for="presupuesto">¿Cuánto dinero traes? ($)</label>
+    <input type="number" id="presupuesto" placeholder="Ej. 50" oninput="filtrarComidas()">
+
+    <label for="filtroLugar">¿Dónde vas a comprar?</label>
+    <select id="filtroLugar" onchange="filtrarComidas()">
+        <option value="todos">Todos los lugares</option>
+    </select>
+
+    <label for="filtroCategoria">¿Qué se te antoja?</label>
+    <select id="filtroCategoria" onchange="filtrarComidas()">
+        <option value="todo">De todo</option>
+        <option value="Algo llenador">Algo llenador</option>
+        <option value="Antojo">Antojo</option>
+        <option value="Bebida">Bebida</option>
+    </select>
+
+    <div id="listaResultados" style="margin-top: 20px;"></div>
+
+    <details>
+        <summary>+ Agregar nueva comida o antojo al menú público</summary>
+        <label for="nuevoNombre">Nombre de la comida o producto:</label>
+        <input type="text" id="nuevoNombre" placeholder="Ej. Chilaquiles verdes">
+
+        <label for="nuevoLugar">Lugar o tienda:</label>
+        <input type="text" id="nuevoLugar" placeholder="Ej. Cafetería de la escuela">
+
+        <label for="nuevoPrecio">Precio ($):</label>
+        <input type="number" id="nuevoPrecio" placeholder="Ej. 35">
+
+        <label for="nuevaCategoria">Categoría:</label>
+        <select id="nuevaCategoria">
+            <option value="Algo llenador">Algo llenador</option>
+            <option value="Antojo">Antojo</option>
+            <option value="Bebida">Bebida</option>
+        </select>
+
+        <button onclick="guardarComida()">Guardar comida</button>
+    </details>
+</div>
+
+<script>
+    let menuGlobal = [];
+
+    // 1. Traer datos reales de Supabase al abrir la página
+    async function cargarComidas() {
+        const respuesta = await fetch('/api/comidas');
+        menuGlobal = await respuesta.json();
+        actualizarSelectorLugares();
+        filtrarComidas();
+    }
+
+    // 2. Llenar automáticamente el filtro con los lugares registrados
+    function actualizarSelectorLugares() {
+        const selectLugar = document.getElementById('filtroLugar');
+        const lugarActual = selectLugar.value;
+        const lugaresUnicos = [...new Set(menuGlobal.map(c => c.lugar).filter(Boolean))];
+
+        selectLugar.innerHTML = '<option value="todos">Todos los lugares</option>';
+        lugaresUnicos.forEach(lugar => {
+            const option = document.createElement('option');
+            option.value = lugar;
+            option.textContent = lugar;
+            selectLugar.appendChild(option);
+        });
+        selectLugar.value = lugaresUnicos.includes(lugarActual) ? lugarActual : 'todos';
+    }
+
+    // 3. Filtrar por dinero, lugar y categoría (tu lógica de Caja.java)
+    function filtrarComidas() {
+        const dinero = parseFloat(document.getElementById('presupuesto').value);
+        const lugarBuscado = document.getElementById('filtroLugar').value;
+        const categoriaBuscada = document.getElementById('filtroCategoria').value;
+        const contenedor = document.getElementById('listaResultados');
+
+        contenedor.innerHTML = '';
+
+        const filtradas = menuGlobal.filter(c => {
+            const alcanza = isNaN(dinero) || c.precio <= dinero;
+            const coincideLugar = lugarBuscado === 'todos' || c.lugar === lugarBuscado;
+            const coincideCat = categoriaBuscada === 'todo' || c.categoria === categoriaBuscada;
+            return alcanza && coincideLugar && coincideCat;
+        });
+
+        if (filtradas.length === 0) {
+            contenedor.innerHTML = '<p style="text-align:center; color:#888;">No hay opciones registradas con esos filtros todavía.</p>';
+            return;
+        }
+
+        filtradas.forEach(c => {
+            const sobranteTexto = !isNaN(dinero)
+                ? `<small style="color:green;">Te sobran: $${(dinero - c.precio).toFixed(2)}</small>`
+                : '';
+
+            contenedor.innerHTML += `
+                <div class="tarjeta-comida">
+                    <div>
+                        <strong>${c.nombre}</strong> <span class="lugar-badge">${c.lugar || 'Sin lugar'}</span><br>
+                        <small style="color:#666;">${c.categoria}</small>
+                    </div>
+                    <div style="text-align:right;">
+                        <strong style="color:#ff6b00; font-size:17px;">$${c.precio.toFixed(2)}</strong><br>
+                        ${sobranteTexto}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // 4. Enviar nueva comida a Spring Boot -> Supabase
+    async function guardarComida() {
+        const nombre = document.getElementById('nuevoNombre').value.trim();
+        const lugar = document.getElementById('nuevoLugar').value.trim();
+        const precio = parseFloat(document.getElementById('nuevoPrecio').value);
+        const categoria = document.getElementById('nuevaCategoria').value;
+
+        if (!nombre || !lugar || isNaN(precio) || precio <= 0) {
+            alert('Por favor llena todos los campos correctamente.');
+            return;
+        }
+
+        await fetch('/api/comidas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, lugar, precio, categoria })
+        });
+
+        document.getElementById('nuevoNombre').value = '';
+        document.getElementById('nuevoPrecio').value = '';
+        cargarComidas();
+    }
+
+    cargarComidas();
+</script>
+
+</body>
+</html>
