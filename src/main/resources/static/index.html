@@ -7,8 +7,8 @@
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #fff5eb;
-            color: #333;
+            background-color: #f9f2f4;
+            color: #2d1b22;
             margin: 0;
             padding: 20px;
             display: flex;
@@ -21,11 +21,11 @@
             width: 100%;
             padding: 25px;
             border-radius: 16px;
-            box-shadow: 0 4px 15px rgba(255, 119, 0, 0.15);
-            border-top: 6px solid #ff6b00;
+            box-shadow: 0 6px 20px rgba(107, 29, 53, 0.14);
+            border-top: 6px solid #6b1d35;
         }
         h1 {
-            color: #ff6b00;
+            color: #6b1d35;
             text-align: center;
             margin-top: 0;
         }
@@ -34,18 +34,22 @@
             display: block;
             margin-top: 12px;
             margin-bottom: 5px;
-            color: #555;
+            color: #4a353c;
         }
         input, select, button {
             width: 100%;
             padding: 10px;
             border-radius: 8px;
-            border: 1px solid #ddd;
+            border: 1px solid #e0cfd4;
             font-size: 15px;
             box-sizing: border-box;
         }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #6b1d35;
+        }
         button {
-            background-color: #ff6b00;
+            background-color: #6b1d35;
             color: white;
             border: none;
             font-weight: bold;
@@ -54,11 +58,11 @@
             transition: background 0.2s;
         }
         button:hover {
-            background-color: #e05e00;
+            background-color: #4f1225;
         }
         .tarjeta-comida {
-            background: #fff9f2;
-            border-left: 4px solid #ff6b00;
+            background: #fdf7f9;
+            border-left: 4px solid #6b1d35;
             padding: 12px;
             margin-top: 10px;
             border-radius: 8px;
@@ -67,8 +71,8 @@
             align-items: center;
         }
         .lugar-badge {
-            background: #ffe0c2;
-            color: #b34700;
+            background: #f2dce3;
+            color: #5c162c;
             font-size: 12px;
             padding: 2px 8px;
             border-radius: 12px;
@@ -76,12 +80,12 @@
         }
         details {
             margin-top: 25px;
-            border-top: 1px solid #eee;
+            border-top: 1px solid #f0e4e8;
             padding-top: 15px;
         }
         summary {
             font-weight: bold;
-            color: #ff6b00;
+            color: #6b1d35;
             cursor: pointer;
         }
     </style>
@@ -115,7 +119,8 @@
         <input type="text" id="nuevoNombre" placeholder="Ej. Chilaquiles verdes">
 
         <label for="nuevoLugar">Lugar o tienda:</label>
-        <input type="text" id="nuevoLugar" placeholder="Ej. Cafetería de la escuela">
+        <input type="text" id="nuevoLugar" list="listaLugares" placeholder="Elige o escribe una tienda...">
+        <datalist id="listaLugares"></datalist>
 
         <label for="nuevoPrecio">Precio ($):</label>
         <input type="number" id="nuevoPrecio" placeholder="Ej. 35">
@@ -142,23 +147,36 @@
         filtrarComidas();
     }
 
-    // 2. Llenar automáticamente el filtro con los lugares registrados
+    // 2. Llenar automáticamente el filtro Y el datalist con los lugares registrados
     function actualizarSelectorLugares() {
         const selectLugar = document.getElementById('filtroLugar');
+        const datalistLugares = document.getElementById('listaLugares');
         const lugarActual = selectLugar.value;
-        const lugaresUnicos = [...new Set(menuGlobal.map(c => c.lugar).filter(Boolean))];
+
+        const lugaresUnicos = [...new Set(
+            menuGlobal
+                .map(c => c.lugar ? c.lugar.trim() : '')
+                .filter(Boolean)
+        )];
 
         selectLugar.innerHTML = '<option value="todos">Todos los lugares</option>';
+        datalistLugares.innerHTML = '';
+
         lugaresUnicos.forEach(lugar => {
-            const option = document.createElement('option');
-            option.value = lugar;
-            option.textContent = lugar;
-            selectLugar.appendChild(option);
+            const optionFiltro = document.createElement('option');
+            optionFiltro.value = lugar;
+            optionFiltro.textContent = lugar;
+            selectLugar.appendChild(optionFiltro);
+
+            const optionSugerencia = document.createElement('option');
+            optionSugerencia.value = lugar;
+            datalistLugares.appendChild(optionSugerencia);
         });
+
         selectLugar.value = lugaresUnicos.includes(lugarActual) ? lugarActual : 'todos';
     }
 
-    // 3. Filtrar por dinero, lugar y categoría (tu lógica de Caja.java)
+    // 3. Filtrar por dinero, lugar y categoría
     function filtrarComidas() {
         const dinero = parseFloat(document.getElementById('presupuesto').value);
         const lugarBuscado = document.getElementById('filtroLugar').value;
@@ -168,8 +186,9 @@
         contenedor.innerHTML = '';
 
         const filtradas = menuGlobal.filter(c => {
+            const lugarLimpio = c.lugar ? c.lugar.trim() : '';
             const alcanza = isNaN(dinero) || c.precio <= dinero;
-            const coincideLugar = lugarBuscado === 'todos' || c.lugar === lugarBuscado;
+            const coincideLugar = lugarBuscado === 'todos' || lugarLimpio === lugarBuscado;
             const coincideCat = categoriaBuscada === 'todo' || c.categoria === categoriaBuscada;
             return alcanza && coincideLugar && coincideCat;
         });
@@ -181,17 +200,17 @@
 
         filtradas.forEach(c => {
             const sobranteTexto = !isNaN(dinero)
-                ? `<small style="color:green;">Te sobran: $${(dinero - c.precio).toFixed(2)}</small>`
+                ? `<small style="color:#1b7a43; font-weight:bold;">Te sobran: $${(dinero - c.precio).toFixed(2)}</small>`
                 : '';
 
             contenedor.innerHTML += `
                 <div class="tarjeta-comida">
                     <div>
-                        <strong>${c.nombre}</strong> <span class="lugar-badge">${c.lugar || 'Sin lugar'}</span><br>
+                        <strong>${c.nombre}</strong> <span class="lugar-badge">${c.lugar ? c.lugar.trim() : 'Sin lugar'}</span><br>
                         <small style="color:#666;">${c.categoria}</small>
                     </div>
                     <div style="text-align:right;">
-                        <strong style="color:#ff6b00; font-size:17px;">$${c.precio.toFixed(2)}</strong><br>
+                        <strong style="color:#6b1d35; font-size:17px;">$${c.precio.toFixed(2)}</strong><br>
                         ${sobranteTexto}
                     </div>
                 </div>
@@ -218,6 +237,7 @@
         });
 
         document.getElementById('nuevoNombre').value = '';
+        document.getElementById('nuevoLugar').value = '';
         document.getElementById('nuevoPrecio').value = '';
         cargarComidas();
     }
