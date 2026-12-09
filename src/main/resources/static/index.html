@@ -7,8 +7,8 @@
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f9f2f4;
-            color: #2d1b22;
+            background-color: #fff5eb;
+            color: #333;
             margin: 0;
             padding: 20px;
             display: flex;
@@ -21,11 +21,11 @@
             width: 100%;
             padding: 25px;
             border-radius: 16px;
-            box-shadow: 0 6px 20px rgba(107, 29, 53, 0.14);
-            border-top: 6px solid #6b1d35;
+            box-shadow: 0 4px 15px rgba(255, 119, 0, 0.15);
+            border-top: 6px solid #ff6b00;
         }
         h1 {
-            color: #6b1d35;
+            color: #ff6b00;
             text-align: center;
             margin-top: 0;
         }
@@ -34,22 +34,18 @@
             display: block;
             margin-top: 12px;
             margin-bottom: 5px;
-            color: #4a353c;
+            color: #555;
         }
         input, select, button {
             width: 100%;
             padding: 10px;
             border-radius: 8px;
-            border: 1px solid #e0cfd4;
+            border: 1px solid #ddd;
             font-size: 15px;
             box-sizing: border-box;
         }
-        input:focus, select:focus {
-            outline: none;
-            border-color: #6b1d35;
-        }
         button {
-            background-color: #6b1d35;
+            background-color: #ff6b00;
             color: white;
             border: none;
             font-weight: bold;
@@ -58,11 +54,11 @@
             transition: background 0.2s;
         }
         button:hover {
-            background-color: #4f1225;
+            background-color: #e05e00;
         }
         .tarjeta-comida {
-            background: #fdf7f9;
-            border-left: 4px solid #6b1d35;
+            background: #fff9f2;
+            border-left: 4px solid #ff6b00;
             padding: 12px;
             margin-top: 10px;
             border-radius: 8px;
@@ -71,8 +67,8 @@
             align-items: center;
         }
         .lugar-badge {
-            background: #f2dce3;
-            color: #5c162c;
+            background: #ffe0c2;
+            color: #b34700;
             font-size: 12px;
             padding: 2px 8px;
             border-radius: 12px;
@@ -80,13 +76,23 @@
         }
         details {
             margin-top: 25px;
-            border-top: 1px solid #f0e4e8;
+            border-top: 1px solid #eee;
             padding-top: 15px;
         }
         summary {
             font-weight: bold;
-            color: #6b1d35;
+            color: #ff6b00;
             cursor: pointer;
+        }
+        #avisoGuardado {
+            display: none;
+            background: #e6f9ed;
+            color: #1e7e34;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -118,11 +124,8 @@
         <label for="nuevoNombre">Nombre de la comida o producto:</label>
         <input type="text" id="nuevoNombre" placeholder="Ej. Chilaquiles verdes">
 
-        <label for="selectNuevoLugar">Lugar o tienda:</label>
-        <select id="selectNuevoLugar" onchange="verificarOtroLugar()">
-            <option value="__nuevo__">+ Agregar lugar nuevo...</option>
-        </select>
-        <input type="text" id="nuevoLugarTexto" placeholder="Escribe el nombre de la nueva tienda..." style="margin-top: 8px;">
+        <label for="nuevoLugar">Lugar o tienda:</label>
+        <input type="text" id="nuevoLugar" placeholder="Ej. Cafetería (UPIIH)">
 
         <label for="nuevoPrecio">Precio ($):</label>
         <input type="number" id="nuevoPrecio" placeholder="Ej. 35">
@@ -134,73 +137,48 @@
             <option value="Bebida">Bebida</option>
         </select>
 
-        <button onclick="guardarComida()">Guardar comida</button>
+        <button id="btnGuardar" onclick="guardarComida()">Guardar comida</button>
+        <div id="avisoGuardado">✅ ¡Comida agregada al menú público!</div>
     </details>
 </div>
 
 <script>
     let menuGlobal = [];
+    let ultimaFirmaDatos = "";
 
-    // 1. Traer datos reales de Supabase al abrir la página
     async function cargarComidas() {
-        const respuesta = await fetch('/api/comidas');
-        menuGlobal = await respuesta.json();
-        actualizarSelectorLugares();
-        filtrarComidas();
-    }
+        try {
+            const respuesta = await fetch('/api/comidas');
+            const datosNuevos = await respuesta.json();
+            const firmaNueva = JSON.stringify(datosNuevos);
 
-    // 2. Llenar tanto el filtro como el menú del formulario móvil/escritorio
-    function actualizarSelectorLugares() {
-        const selectFiltro = document.getElementById('filtroLugar');
-        const selectFormulario = document.getElementById('selectNuevoLugar');
-        const lugarActualFiltro = selectFiltro.value;
-
-        const lugaresUnicos = [...new Set(
-            menuGlobal
-                .map(c => c.lugar ? c.lugar.trim() : '')
-                .filter(Boolean)
-        )];
-
-        // Llena el filtro principal ("¿Dónde vas a comprar?")
-        selectFiltro.innerHTML = '<option value="todos">Todos los lugares</option>';
-        // Llena el menú desplegable del formulario ("Lugar o tienda")
-        selectFormulario.innerHTML = '';
-
-        lugaresUnicos.forEach(lugar => {
-            const optionFiltro = document.createElement('option');
-            optionFiltro.value = lugar;
-            optionFiltro.textContent = lugar;
-            selectFiltro.appendChild(optionFiltro);
-
-            const optionForm = document.createElement('option');
-            optionForm.value = lugar;
-            optionForm.textContent = lugar;
-            selectFormulario.appendChild(optionForm);
-        });
-
-        // Agrega al final la opción para escribir un lugar nuevo
-        const optionNuevo = document.createElement('option');
-        optionNuevo.value = '__nuevo__';
-        optionNuevo.textContent = '+ Agregar lugar nuevo...';
-        selectFormulario.appendChild(optionNuevo);
-
-        selectFiltro.value = lugaresUnicos.includes(lugarActualFiltro) ? lugarActualFiltro : 'todos';
-        verificarOtroLugar();
-    }
-
-    // Muestra u oculta el cuadro de texto según lo que elija el usuario
-    function verificarOtroLugar() {
-        const selectFormulario = document.getElementById('selectNuevoLugar');
-        const inputTexto = document.getElementById('nuevoLugarTexto');
-        if (selectFormulario.value === '__nuevo__') {
-            inputTexto.style.display = 'block';
-        } else {
-            inputTexto.style.display = 'none';
-            inputTexto.value = '';
+            // Solo actualiza la pantalla si hubo cambios reales en Supabase
+            if (firmaNueva !== ultimaFirmaDatos) {
+                ultimaFirmaDatos = firmaNueva;
+                menuGlobal = datosNuevos;
+                actualizarSelectorLugares();
+                filtrarComidas();
+            }
+        } catch (error) {
+            console.error("Error al sincronizar:", error);
         }
     }
 
-    // 3. Filtrar por dinero, lugar y categoría
+    function actualizarSelectorLugares() {
+        const selectLugar = document.getElementById('filtroLugar');
+        const lugarActual = selectLugar.value;
+        const lugaresUnicos = [...new Set(menuGlobal.map(c => c.lugar).filter(Boolean))];
+
+        selectLugar.innerHTML = '<option value="todos">Todos los lugares</option>';
+        lugaresUnicos.forEach(lugar => {
+            const option = document.createElement('option');
+            option.value = lugar;
+            option.textContent = lugar;
+            selectLugar.appendChild(option);
+        });
+        selectLugar.value = lugaresUnicos.includes(lugarActual) ? lugarActual : 'todos';
+    }
+
     function filtrarComidas() {
         const dinero = parseFloat(document.getElementById('presupuesto').value);
         const lugarBuscado = document.getElementById('filtroLugar').value;
@@ -210,9 +188,8 @@
         contenedor.innerHTML = '';
 
         const filtradas = menuGlobal.filter(c => {
-            const lugarLimpio = c.lugar ? c.lugar.trim() : '';
             const alcanza = isNaN(dinero) || c.precio <= dinero;
-            const coincideLugar = lugarBuscado === 'todos' || lugarLimpio === lugarBuscado;
+            const coincideLugar = lugarBuscado === 'todos' || c.lugar === lugarBuscado;
             const coincideCat = categoriaBuscada === 'todo' || c.categoria === categoriaBuscada;
             return alcanza && coincideLugar && coincideCat;
         });
@@ -224,17 +201,17 @@
 
         filtradas.forEach(c => {
             const sobranteTexto = !isNaN(dinero)
-                ? `<small style="color:#1b7a43; font-weight:bold;">Te sobran: $${(dinero - c.precio).toFixed(2)}</small>`
+                ? `<small style="color:green;">Te sobran: $${(dinero - c.precio).toFixed(2)}</small>`
                 : '';
 
             contenedor.innerHTML += `
                 <div class="tarjeta-comida">
                     <div>
-                        <strong>${c.nombre}</strong> <span class="lugar-badge">${c.lugar ? c.lugar.trim() : 'Sin lugar'}</span><br>
+                        <strong>${c.nombre}</strong> <span class="lugar-badge">${c.lugar || 'Sin lugar'}</span><br>
                         <small style="color:#666;">${c.categoria}</small>
                     </div>
                     <div style="text-align:right;">
-                        <strong style="color:#6b1d35; font-size:17px;">$${c.precio.toFixed(2)}</strong><br>
+                        <strong style="color:#ff6b00; font-size:17px;">$${c.precio.toFixed(2)}</strong><br>
                         ${sobranteTexto}
                     </div>
                 </div>
@@ -242,20 +219,21 @@
         });
     }
 
-    // 4. Enviar nueva comida a Spring Boot -> Supabase
     async function guardarComida() {
         const nombre = document.getElementById('nuevoNombre').value.trim();
-        const selectLugar = document.getElementById('selectNuevoLugar').value;
-        const lugar = selectLugar === '__nuevo__'
-            ? document.getElementById('nuevoLugarTexto').value.trim()
-            : selectLugar;
+        const lugar = document.getElementById('nuevoLugar').value.trim();
         const precio = parseFloat(document.getElementById('nuevoPrecio').value);
         const categoria = document.getElementById('nuevaCategoria').value;
+        const boton = document.getElementById('btnGuardar');
+        const aviso = document.getElementById('avisoGuardado');
 
         if (!nombre || !lugar || isNaN(precio) || precio <= 0) {
             alert('Por favor llena todos los campos correctamente.');
             return;
         }
+
+        boton.disabled = true;
+        boton.textContent = 'Guardando...';
 
         await fetch('/api/comidas', {
             method: 'POST',
@@ -264,12 +242,19 @@
         });
 
         document.getElementById('nuevoNombre').value = '';
-        document.getElementById('nuevoLugarTexto').value = '';
         document.getElementById('nuevoPrecio').value = '';
-        cargarComidas();
+        boton.disabled = false;
+        boton.textContent = 'Guardar comida';
+
+        aviso.style.display = 'block';
+        setTimeout(() => { aviso.style.display = 'none'; }, 2500);
+
+        await cargarComidas();
     }
 
     cargarComidas();
+    // Revisa automáticamente cada 3 segundos si alguien subió comida nueva
+    setInterval(cargarComidas, 3000);
 </script>
 
 </body>
